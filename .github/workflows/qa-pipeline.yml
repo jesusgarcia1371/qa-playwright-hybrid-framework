@@ -54,11 +54,6 @@ jobs:
         image: bkimminich/juice-shop:latest
         ports:
           - 3000:3000
-        options: >-
-          --health-cmd "/nodejs/bin/node -e \"fetch('http://localhost:3000/rest/admin/application-version').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))\""
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 15
 
     steps:
       - name: Checkout repository
