@@ -137,8 +137,11 @@ jobs:
         if: always()
         run: |
           if [ -d blob-report ]; then
+            target="blob-report/report-${{ matrix.id }}.zip"
             for f in blob-report/*.zip; do
-              [ -e "$f" ] && mv "$f" "blob-report/report-${{ matrix.id }}.zip"
+              if [ -e "$f" ] && [ "$f" != "$target" ]; then
+                mv "$f" "$target"
+              fi
             done
           fi
 
