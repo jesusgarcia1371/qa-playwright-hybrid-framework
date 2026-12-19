@@ -50,3 +50,23 @@ Every test case below maps directly to an automated spec executed in CI (`qa-pip
 | :--- | :--- | :--- | :--- | :---: | :--- |
 | `TC-A11Y-01` | Catalog | Homepage scan introduces zero new critical WCAG violations | WCAG 2.1 A/AA | P1 | `tests/accessibility/a11y.spec.ts` |
 | `TC-A11Y-02` | Auth | Login page scan introduces zero new critical WCAG violations | WCAG 2.1 A/AA | P1 | `tests/accessibility/a11y.spec.ts` |
+
+---
+
+## 5. Shift-Left Security & Authorization Suite (`tests/security/`)
+
+| ID | Module | Scenario | Technique | Priority | Automated Spec |
+| :--- | :--- | :--- | :--- | :---: | :--- |
+| `TC-SEC-01` | Security | Enforce baseline HTTP headers (`X-Content-Type-Options`, `X-Frame-Options`) & attach full header audit | Security Hygiene | P1 | `tests/security/security.spec.ts` |
+| `TC-SEC-02` | AuthZ | Reject forged/tampered JWT signatures on protected basket endpoint (`401`) | Token Tampering | P0 | `tests/security/security.spec.ts` |
+| `TC-SEC-03` | AuthZ | Block cross-user basket write tampering (`IDOR` write isolation — `401`) | OWASP A01 / IDOR | P0 | `tests/security/security.spec.ts` |
+| `TC-SEC-04` | AuthZ | Block unauthenticated access to saved addresses & payment cards (`401`) | Access Control | P0 | `tests/security/security.spec.ts` |
+
+---
+
+## 6. Mobile Viewport & Responsive QA (`tests/e2e/responsive.e2e.spec.ts`)
+
+| ID | Module | Scenario | Viewport | Priority | Automated Spec |
+| :--- | :--- | :--- | :--- | :---: | :--- |
+| `TC-MOB-01` | Layout | Catalog renders cleanly on mobile with zero horizontal overflow (`<= 1px`) | `390x844` | P1 | `tests/e2e/responsive.e2e.spec.ts` |
+| `TC-MOB-02` | Basket | Mobile user can add item to basket and reach enabled Checkout CTA | `390x844` | P1 | `tests/e2e/responsive.e2e.spec.ts` |

@@ -12,6 +12,12 @@ on:
 
 permissions:
   contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: qa-pipeline-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   static-analysis:
@@ -37,17 +43,49 @@ jobs:
         run: npm run lint
 
   qa-tests:
-    name: Run ${{ matrix.suite }} tests
+    name: ${{ matrix.label }}
     needs: static-analysis
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        suite:
-          - api
-          - e2e-chromium
-          - accessibility
+        include:
+          - id: api
+            label: API & Zod Contracts
+            suite: api
+            browser: none
+            shard: ''
+          - id: security
+            label: Shift-Left Security
+            suite: security
+            browser: none
+            shard: ''
+          - id: accessibility
+            label: Accessibility (WCAG 2.1 AA)
+            suite: accessibility
+            browser: chromium
+            shard: ''
+          - id: mobile-responsive
+            label: Mobile Responsive (390x844)
+            suite: mobile-responsive
+            browser: chromium
+            shard: ''
+          - id: e2e-chromium-1
+            label: E2E Chromium (Shard 1/2)
+            suite: e2e-chromium
+            browser: chromium
+            shard: 1/2
+          - id: e2e-chromium-2
+            label: E2E Chromium (Shard 2/2)
+            suite: e2e-chromium
+            browser: chromium
+            shard: 2/2
+          - id: e2e-firefox
+            label: E2E Firefox (Cross-Browser)
+            suite: e2e-firefox
+            browser: firefox
+            shard: ''
 
     services:
       juice-shop:
@@ -68,9 +106,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Install Playwright Chromium
-        if: matrix.suite != 'api'
-        run: npx playwright install --with-deps chromium
+      - name: Install Playwright browser (${{ matrix.browser }})
+        if: matrix.browser != 'none'
+        run: npx playwright install --with-deps ${{ matrix.browser }}
 
       - name: Wait for application health endpoint
         run: |
@@ -84,26 +122,111 @@ jobs:
           echo "Juice Shop failed to become ready"
           exit 1
 
-      - name: Run Playwright suite (${{ matrix.suite }})
+      - name: Run Playwright suite (${{ matrix.label }})
         env:
           BASE_URL: http://localhost:3000
           CI: true
-        run: npx playwright test --project=${{ matrix.suite }}
+        run: |
+          if [ -n "${{ matrix.shard }}" ]; then
+            npx playwright test --project=${{ matrix.suite }} --shard=${{ matrix.shard }}
+          else
+            npx playwright test --project=${{ matrix.suite }}
+          fi
 
-      - name: Upload Playwright HTML report
+      - name: Tag blob report artifact uniquely
+        if: always()
+        run: |
+          if [ -d blob-report ]; then
+            for f in blob-report/*.zip; do
+              [ -e "$f" ] && mv "$f" "blob-report/report-${{ matrix.id }}.zip"
+            done
+          fi
+
+      - name: Upload blob report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report-${{ matrix.suite }}
-          path: |
-            playwright-report/
-            test-results/junit-report.xml
-          retention-days: 14
+          name: blob-report-${{ matrix.id }}
+          path: blob-report/
+          retention-days: 7
+          if-no-files-found: ignore
+
+      - name: Upload SLO telemetry metrics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-metrics-${{ matrix.id }}
+          path: test-results/qa-metrics.json
+          retention-days: 7
+          if-no-files-found: ignore
 
       - name: Upload failure traces & screenshots
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: failure-artifacts-${{ matrix.suite }}
+          name: failure-artifacts-${{ matrix.id }}
           path: test-results/
           retention-days: 7
+
+  merge-and-publish:
+    name: Merge Reports & Publish Live Dashboard
+    needs: qa-tests
+    if: always()
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Download all blob reports
+        uses: actions/download-artifact@v4
+        with:
+          path: all-blob-reports
+          pattern: blob-report-*
+          merge-multiple: true
+
+      - name: Merge sharded & cross-browser HTML report
+        run: npx playwright merge-reports --reporter=html ./all-blob-reports
+
+      - name: Download all SLO telemetry metrics
+        uses: actions/download-artifact@v4
+        with:
+          path: all-metrics
+          pattern: qa-metrics-*
+          merge-multiple: false
+
+      - name: Generate GitHub Step Summary telemetry dashboard
+        run: node scripts/generate-ci-summary.mjs all-metrics
+
+      - name: Upload unified HTML report artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: unified-playwright-html-report
+          path: playwright-report/
+          retention-days: 14
+
+      - name: Setup GitHub Pages
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/configure-pages@v5
+
+      - name: Upload report to GitHub Pages
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: playwright-report/
+
+      - name: Deploy live report to GitHub Pages
+        id: deployment
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: actions/deploy-pages@v4

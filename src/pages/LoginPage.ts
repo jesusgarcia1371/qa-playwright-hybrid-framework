@@ -42,11 +42,12 @@ export class LoginPage extends BasePage {
   }
 
   async gotoRegister(): Promise<void> {
-    const questionsResponse = this.page.waitForResponse(
-      (res) => res.url().includes('/api/SecurityQuestions') && res.status() === 200
-    );
-    await this.page.goto('/#/register');
-    await questionsResponse;
+    await Promise.all([
+      this.page.waitForResponse(
+        (res) => res.url().includes('/api/SecurityQuestions') && res.status() === 200
+      ),
+      this.page.goto('/#/register'),
+    ]);
     await this.dismissOverlaysIfPresent();
   }
 

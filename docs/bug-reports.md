@@ -83,3 +83,28 @@ An accessible error banner or toast should notify the user that products could n
 
 ### Actual Result
 The page renders blank catalog space with no error feedback.
+
+---
+
+## SEC-001 / BUG-004: Missing `Content-Security-Policy` Header & Cross-User Basket Read IDOR (OWASP A01:2021)
+
+- **Severity:** High (Security)
+- **Priority:** P1
+- **Component:** Backend API / Security Middleware (`GET /rest/basket/:id`)
+- **Environment:** OWASP Juice Shop `v20.5.0`
+- **Detected By:** Shift-Left Security Audit (`tests/security/security.spec.ts`)
+
+### Description
+Two security hardening gaps were confirmed during authorization and header audits:
+1. **Broken Access Control (Read IDOR):** Although `POST /api/BasketItems/` properly blocks cross-user write tampering (`401`), `GET /rest/basket/:victimBasketId` returns `HTTP 200` with full basket contents when called with another authenticated customer's JWT.
+2. **Missing CSP Header:** Responses from `/` include `X-Content-Type-Options: nosniff` and `X-Frame-Options: SAMEORIGIN`, but omit `Content-Security-Policy` and return permissive `Access-Control-Allow-Origin: *`.
+
+### Steps to Reproduce (Read IDOR)
+1. Register and authenticate two separate customers (`User A` and `User B`).
+2. Send `GET /rest/basket/<User B's bid>` with header `Authorization: Bearer <User A's token>`.
+3. Observe `HTTP 200 OK` exposing User B's basket data.
+
+### Expected Result
+1. `GET /rest/basket/:id` must enforce strict ownership checks (`basket.UserId === req.user.id`) and return `403 Forbidden` or `401 Unauthorized` on mismatch.
+2. HTTP responses should include a restrictive `Content-Security-Policy` header and scoped CORS origins.
+
