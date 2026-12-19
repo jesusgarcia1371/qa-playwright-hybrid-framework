@@ -1,0 +1,32 @@
+{
+  "name": "qa-playwright-hybrid-framework",
+  "version": "1.0.0",
+  "description": "Production-grade Hybrid E2E, API, Contract, Resilience & Accessibility QA Automation Framework built with Playwright, TypeScript, Zod, Axe-Core, Docker & GitHub Actions.",
+  "private": true,
+  "scripts": {
+    "app:up": "docker compose up -d --wait",
+    "app:down": "docker compose down",
+    "test": "playwright test",
+    "test:api": "playwright test --project=api",
+    "test:e2e": "playwright test --project=e2e-chromium",
+    "test:e2e:all-browsers": "playwright test --project=e2e-chromium --project=e2e-firefox",
+    "test:a11y": "playwright test --project=accessibility",
+    "test:headed": "playwright test --project=e2e-chromium --headed",
+    "test:ui": "playwright test --ui",
+    "report": "playwright show-report",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint ."
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.10.2",
+    "@eslint/js": "^9.25.0",
+    "@playwright/test": "^1.52.0",
+    "@types/node": "^22.15.0",
+    "dotenv": "^16.5.0",
+    "eslint": "^9.25.0",
+    "eslint-plugin-playwright": "^2.2.0",
+    "typescript": "^5.8.3",
+    "typescript-eslint": "^8.31.0",
+    "zod": "^3.24.3"
+  }
+}

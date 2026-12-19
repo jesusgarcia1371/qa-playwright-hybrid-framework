@@ -1,0 +1,114 @@
+name: QA Automation Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    # Weekly regression run every Monday at 06:00 UTC
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  static-analysis:
+    name: Typecheck & Lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript type check
+        run: npm run typecheck
+
+      - name: ESLint check
+        run: npm run lint
+
+  qa-tests:
+    name: Run ${{ matrix.suite }} tests
+    needs: static-analysis
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        suite:
+          - api
+          - e2e-chromium
+          - accessibility
+
+    services:
+      juice-shop:
+        image: bkimminich/juice-shop:latest
+        ports:
+          - 3000:3000
+        options: >-
+          --health-cmd "/nodejs/bin/node -e \"fetch('http://localhost:3000/rest/admin/application-version').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))\""
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        if: matrix.suite != 'api'
+        run: npx playwright install --with-deps chromium
+
+      - name: Wait for application health endpoint
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:3000/rest/admin/application-version > /dev/null; then
+              echo "Juice Shop is healthy!"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Juice Shop failed to become ready"
+          exit 1
+
+      - name: Run Playwright suite (${{ matrix.suite }})
+        env:
+          BASE_URL: http://localhost:3000
+          CI: true
+        run: npx playwright test --project=${{ matrix.suite }}
+
+      - name: Upload Playwright HTML report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-${{ matrix.suite }}
+          path: |
+            playwright-report/
+            test-results/junit-report.xml
+          retention-days: 14
+
+      - name: Upload failure traces & screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: failure-artifacts-${{ matrix.suite }}
+          path: test-results/
+          retention-days: 7
