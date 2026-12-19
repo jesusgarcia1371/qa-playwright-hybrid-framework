@@ -1,6 +1,6 @@
 # Hybrid QA Automation Framework (Playwright + TypeScript + Docker + CI/CD)
 
-[![QA Automation Pipeline](https://github.com/YOUR_GITHUB_USERNAME/qa-playwright-hybrid-framework/actions/workflows/qa-pipeline.yml/badge.svg)](https://github.com/YOUR_GITHUB_USERNAME/qa-playwright-hybrid-framework/actions/workflows/qa-pipeline.yml)
+[![QA Automation Pipeline](https://github.com/jesusgarcia1371/qa-playwright-hybrid-framework/actions/workflows/qa-pipeline.yml/badge.svg)](https://github.com/jesusgarcia1371/qa-playwright-hybrid-framework/actions/workflows/qa-pipeline.yml)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.8-3178C6?logo=typescript&logoColor=white)
 ![Playwright](https://img.shields.io/badge/Playwright-1.52-2EAD33?logo=playwright&logoColor=white)
 ![Zod](https://img.shields.io/badge/Contract_Validation-Zod-3E67B1)
