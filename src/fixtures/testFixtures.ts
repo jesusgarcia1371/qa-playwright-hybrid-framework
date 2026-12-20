@@ -20,10 +20,6 @@ type QaFixtures = {
   authenticatedPage: Page;
 };
 
-/**
- * Custom Playwright test fixtures providing typed API clients, Page Objects,
- * and an API-seeded authenticated browser context for fast, isolated E2E tests.
- */
 export const test = base.extend<QaFixtures>({
   authApi: async ({ request }, use) => {
     await use(new AuthApiClient(request));

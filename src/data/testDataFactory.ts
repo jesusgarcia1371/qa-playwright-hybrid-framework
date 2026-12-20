@@ -24,10 +24,6 @@ export interface PaymentCard {
   expiryYear: string;
 }
 
-/**
- * Generates isolated, collision-free test data so every spec can run
- * atomically and in parallel without sharing mutable user state.
- */
 export class TestDataFactory {
   static createUser(prefix = 'qa.user'): TestUser {
     const suffix = `${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;

@@ -78,10 +78,6 @@ export class AuthApiClient {
     return WhoAmIResponseSchema.parse(await response.json());
   }
 
-  /**
-   * High-speed API setup helper: creates a fresh user and authenticates them
-   * so UI tests can start already logged in without slow UI login steps.
-   */
   async registerAndAuthenticate(user: TestUser): Promise<AuthSession> {
     const registered = await this.register(user);
     const loggedIn = await this.login(user.email, user.password);

@@ -10,7 +10,6 @@ test.describe('Basket API CRUD & Authorization', () => {
     const appleJuice = catalog.data[0];
     expect(appleJuice).toBeDefined();
 
-    // 1. Add item
     const added = await basketApi.addItem(
       authenticatedSession.basketId,
       appleJuice.id,
@@ -20,7 +19,6 @@ test.describe('Basket API CRUD & Authorization', () => {
     const basketItemId = added.data.id;
     expect(added.data.quantity).toBe(1);
 
-    // 2. Verify persisted in basket
     const basketAfterAdd = await basketApi.getBasket(
       authenticatedSession.basketId,
       authenticatedSession.token
@@ -28,7 +26,6 @@ test.describe('Basket API CRUD & Authorization', () => {
     expect(basketAfterAdd.data.Products).toHaveLength(1);
     expect(basketAfterAdd.data.Products[0].id).toBe(appleJuice.id);
 
-    // 3. Update quantity to 3
     const updateRes = await basketApi.updateItemQuantity(
       basketItemId,
       3,
@@ -42,7 +39,6 @@ test.describe('Basket API CRUD & Authorization', () => {
     );
     expect(basketAfterUpdate.data.Products[0].BasketItem.quantity).toBe(3);
 
-    // 4. Delete item and verify empty basket
     const deleteRes = await basketApi.removeItem(
       basketItemId,
       authenticatedSession.token

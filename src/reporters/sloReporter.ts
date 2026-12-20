@@ -43,10 +43,6 @@ const SUITE_BUDGET_MS: Record<string, number> = {
   'mobile-responsive': 15_000,
 };
 
-/**
- * Custom Playwright Reporter that enforces per-suite test execution speed SLOs,
- * tracks flake retries, and emits structured telemetry to test-results/qa-metrics.json.
- */
 class SloTelemetryReporter implements Reporter {
   private readonly records = new Map<string, TestMetric>();
   private startTime = 0;

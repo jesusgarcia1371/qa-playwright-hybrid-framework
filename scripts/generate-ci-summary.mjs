@@ -3,10 +3,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import process from 'node:process';
 
-/**
- * Aggregates qa-metrics.json files across CI matrix shards and writes
- * a clean executive Markdown dashboard into $GITHUB_STEP_SUMMARY.
- */
 function findMetricsFiles(dir) {
   const results = [];
   if (!fs.existsSync(dir)) return results;
